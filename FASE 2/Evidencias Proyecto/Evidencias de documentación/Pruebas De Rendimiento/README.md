@@ -2,6 +2,11 @@
 
 Mide el desempeño del backend bajo carga fija y deja el informe escrito en `reportes/`.
 
+En esta carpeta de evidencias los tres informes están en `Informes/`, pasados a Word: son la
+transcripción literal del texto que emite el ejecutor, con su misma alineación y sin acentos. El
+ejecutor (`ejecutar.mjs`) vive en el código del proyecto, en `tests_rendimiento/`, y es el mismo
+archivo que está copiado acá.
+
 ```bash
 npm run dev              # en una consola: el backend que se va a medir
 npm run test:rendimiento # en otra: la carga
