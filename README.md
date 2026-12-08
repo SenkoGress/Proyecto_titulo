@@ -34,10 +34,10 @@ Está orientada al comercio minorista independiente chileno (minimarkets, almace
 | **Ciberseguridad** | `jsonwebtoken` (^9.0), `bcryptjs` (^3.0), `helmet`, CORS dinámico | Autenticación basada en tokens JWT (24h), hash de contraseñas con salt rounds 10 (60 caracteres), RBAC y sanitización SQL. |
 | **Frontend SPA** | React 19, TypeScript, Vite 8, Material UI 9, React Router 8, Zustand, TanStack Query | Interfaz de punto de venta en modo visual y modo técnico, inventario, caja, recepción de mercadería y administración. |
 | **Aplicación de escritorio** | Electron 44, electron-builder (instalador NSIS) | Programa instalable para Windows; los datos del local viven en una carpeta aparte que la reinstalación no toca. |
-| **Persistencia Dual** | PostgreSQL 16 (nube) y SQLite mediante `node:sqlite` (caja) | Modelo dual de 29 tablas más la tabla de control `_migrations`, con integridad referencial y banderas `is_dirty` para la sincronización. |
+| **Persistencia Dual** | PostgreSQL 16 (nube) y SQLite mediante `node:sqlite` (caja) | Modelo dual de 30 tablas más la tabla de control `_migrations`, con integridad referencial y banderas `is_dirty` para la sincronización. |
 | **Inteligencia Artificial** | Google Gemini AI Studio API (Flash / Vision) | Extracción OCR estructurada de facturas de compra y normalización de catálogos. |
 | **Pasarelas de Pago** | Sandbox Transbank Webpay Plus, Mercado Pago, SumUp | Simulación de cobros con tarjeta y prevención de doble tributación (Res. Exenta N° 176). |
-| **Testing Automatizado** | Jest 29, `ts-jest`, `pg-mem`, Vitest | Batería de **436 pruebas automatizadas** en el servidor (335 unitarias en 26 suites y 101 de integración en 16 suites, medidas el 12-11-2026 sobre `pg-mem` y sobre PostgreSQL real), 172 de interfaz en 22 archivos, más 118 comprobaciones de extremo a extremo y 7 escenarios de rendimiento con percentiles. |
+| **Testing Automatizado** | Jest 29, `ts-jest`, `pg-mem`, Vitest | **1.090 pruebas automatizadas** medidas el 01-12-2026: 403 unitarias en 33 suites, 278 de integración en 26 suites (más 1 omitida, que necesita PostgreSQL real) y 409 de interfaz en 53 archivos. Se suman 119 comprobaciones de extremo a extremo y 7 escenarios de rendimiento con percentiles. |
 | **DevOps & Despliegue** | Docker, Docker Compose, Git / GitHub | Empaquetado en contenedores y control de versiones centralizado. |
 
 ---
@@ -70,8 +70,8 @@ Proyecto_titulo/
 │   │   │   │   ├── Dockerfile
 │   │   │   │   └── docker-compose.yml
 │   │   │   └── Base de datos/
-│   │   │       ├── Migraciones SQLite/     # Esquema del terminal del local (001 a 023)
-│   │   │       ├── Migraciones PostgreSQL/ # Esquema de la nube (001 a 023)
+│   │   │       ├── Migraciones SQLite/     # Esquema del terminal del local (001 a 024)
+│   │   │       ├── Migraciones PostgreSQL/ # Esquema de la nube (001 a 024)
 │   │   │       ├── Diagramas/              # Diagramas entidad-relación
 │   │   │       └── Semillas/               # Catálogo de demostración
 │   │   └── Evidencias de documentación/
@@ -79,7 +79,11 @@ Proyecto_titulo/
 │   │       ├── Manual De Funcionalidades.docx
 │   │       ├── Plan De Pruebas.docx       # y el resto de los documentos formales
 │   │       ├── Diagramas/                 # Diagrama entidad-relación completo y general
-│   │       └── Pruebas Unitarias/         # Scripts de prueba del backend y de la interfaz
+│   │       ├── Pruebas.md                 # Qué mide cada tipo de prueba y cómo se ejecuta
+│   │       ├── Pruebas Unitarias/         # Scripts de prueba del backend y de la interfaz
+│   │       ├── Pruebas De Integracion/    # El servidor completo con su base de datos
+│   │       ├── Pruebas De Rendimiento/    # Batería de carga y sus informes fechados
+│   │       └── Pruebas De Seguridad/      # Autenticación, roles y aislamiento por comercio
 │   ├── Evidencias Individuales/           # Diarios de reflexión (2.1) y autoevaluación (2.2)
 │   └── Evidencias Grupales/
 └── FASE 3/
@@ -133,13 +137,22 @@ npm run dev
 ```bash
 cd "FASE 2/Evidencias Proyecto/Evidencias de sistema/Aplicación/Backend"
 
-# Ejecutar las 101 pruebas de integración (16 suites) sobre pg-mem
+# Ejecutar las 278 pruebas de integración (26 suites) sobre pg-mem
 npm test
 
-# Ejecutar las 335 pruebas unitarias de algoritmos, RBAC y seguridad (26 suites)
+# Ejecutar las 403 pruebas unitarias de algoritmos, RBAC y seguridad (33 suites)
 npm run test:unit
 ```
-*Resultado de la última corrida, el 12-11-2026: **436 pruebas del servidor aprobadas**, sin fallas.*
+*Resultado de la última corrida, el 01-12-2026: 403 unitarias y 278 de integración aprobadas, sin fallas.*
+
+Los cuatro tipos de prueba tienen su carpeta en [`Evidencias de documentación`](./FASE%202/Evidencias%20Proyecto/Evidencias%20de%20documentaci%C3%B3n), y el `Plan De Pruebas.docx` declara el orden, lo esperado y el resultado de cada uno:
+
+| Tipo | Carpeta | Qué verifica |
+| :--- | :--- | :--- |
+| **Unitarias** | `Pruebas Unitarias/` | Reglas de negocio y componentes, sin base de datos ni red |
+| **Integración** | `Pruebas De Integracion/` | Rutas, transacciones y sincronización con su base de datos |
+| **Rendimiento** | `Pruebas De Rendimiento/` | Latencia y caudal bajo carga fija, con percentiles |
+| **Seguridad** | `Pruebas De Seguridad/` | Autenticación, control de acceso por rol y aislamiento entre comercios; corren dentro de las dos primeras |
 
 Para correr la integración contra un PostgreSQL real, con el contenedor levantado, se define `USE_REAL_PG=true`. Las pruebas usan su propia base, `gestock_test_db`, que se crea sola: nunca escriben en la base de la nube.
 
@@ -191,10 +204,10 @@ docker compose up --build
 
 ## 7. Metodología de Trabajo (RUP)
 
-El proyecto se desarrolla bajo el marco de **RUP (Rational Unified Process)**, con un enfoque iterativo e incremental orientado a la arquitectura y mitigación temprana de riesgos:
+El proyecto se desarrolla bajo el marco de **RUP (Rational Unified Process)**, con un enfoque iterativo e incremental orientado a la arquitectura y mitigación temprana de riesgos. Dentro de cada iteración se usan prácticas ágiles de apoyo para planificar y controlar el avance: Product Backlog, Sprint Backlog, Definition of Done y retrospectivas. La elección de RUP frente a Cascada y Scrum está justificada en la guía 1.5 de la Fase 1.
 
 - **Incepción y Elaboración (Fase 1 - 20%):** Definición de la visión, justificación económica (*Business Case*), especificación de requisitos y diseño de la arquitectura base. Se elaboraron los artefactos UML (Casos de Uso, Clases, Componentes, Despliegue, Secuencia) y el modelo entidad-relación inicial.
-- **Construcción (Fase 2 - 50%):** Implementación técnica modular del software. Desarrollo del Backend API con persistencia dual (29 tablas persistentes), autenticación criptográfica JWT/Bcrypt, interfaz React 19, integración de IA Gemini OCR para facturas, simulación de pasarelas de pago y acreditación de calidad mediante **436 pruebas automatizadas** del servidor, 172 de interfaz, 118 comprobaciones de extremo a extremo y 7 escenarios de rendimiento con percentiles.
+- **Construcción (Fase 2 - 50%):** Implementación técnica modular del software. Desarrollo del Backend API con persistencia dual (30 tablas persistentes), autenticación criptográfica JWT/Bcrypt, interfaz React 19, integración de IA Gemini OCR para facturas, simulación de pasarelas de pago y acreditación de calidad mediante **1.090 pruebas automatizadas** (403 unitarias, 278 de integración y 409 de interfaz), 119 comprobaciones de extremo a extremo y 7 escenarios de rendimiento con percentiles.
 - **Transición (Fase 3 - 30%):** Despliegue del MVP, ejecución del plan de pruebas y de las pruebas de rendimiento, documentación de usuario, manuales de instalación y preparación de la defensa de título ante la comisión evaluadora.
 
 ---
