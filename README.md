@@ -13,17 +13,19 @@ La aplicación de escritorio para Windows se descarga desde las publicaciones de
 1. Ejecute `GesTock-1.0.8-instalador.exe`. Windows muestra un aviso azul porque el instalador no está firmado: elija «Más información» y luego «Ejecutar de todas formas».
 2. En el primer arranque, cree la cuenta de administrador y marque la casilla del catálogo de demostración (25 productos y 5 proveedores).
 
-La aplicación funciona sin configuración adicional: vende, emite boletas en el ambiente de certificación y cobra con tarjeta en modo simulado. El correo, la lectura de facturas con inteligencia artificial y el ambiente de prueba de las máquinas de pago necesitan los archivos de configuración del local, que se entregan aparte.
+La aplicación funciona sin configuración adicional: vende, emite boletas con folios provisionales (sin validez ante el SII hasta cargar los folios que autoriza el SII) y cobra con tarjeta en modo simulado. El correo, la lectura de facturas con inteligencia artificial y el ambiente de prueba de las máquinas de pago necesitan los archivos de configuración del local, que se entregan aparte.
 
 ---
 
 ## 1. Descripción del Proyecto
 **GesTock** es una solución integral de gestión comercial, inventario predictivo y punto de venta (POS) diseñada bajo una arquitectura híbrida **Dual-Core (Cloud SaaS Multi-Tenant y Edge Offline-First)**.
 
-Está orientada al comercio minorista independiente chileno (minimarkets, almacenes de barrio, botillerías y ferreterías), mitigando tres problemáticas críticas de la industria:
-1. **Continuidad Operativa ante Fallos de Conectividad:** Evita las ventas perdidas por cortes de internet: cada caja guarda sus operaciones en su propio equipo (SQLite), no espera a una nube caída gracias a un *Circuit Breaker*, y sube lo pendiente a la nube (*PostgreSQL 16*) al sincronizar.
-2. **Automatización de Ingestión de Mercadería:** Reemplaza la digitación manual de compras mediante escaneo inteligente de facturas electrónicas con IA multimodal (*Google Gemini AI Studio*), extrayendo ítems, costos netos, impuestos y calculando precios comerciales con margen de ganancia configurable y redondeo legal.
-3. **Cumplimiento Tributario y Sanitario Chileno:** Automatiza la emisión de DTEs ante el SII (Boletas 39, Facturas 33, Guías 52, Notas de Crédito 61 con timbre fiscal `<TED>`), la aplicación estricta de la Ley de Redondeo en efectivo (Ley N° 20.956) y el semáforo de vencimientos sanitarios bajo el sistema FEFO (*D.S. 977/96 MINSAL*).
+Está orientada al comercio minorista independiente chileno (minimarkets, almacenes de barrio, botillerías y ferreterías), que lleva su inventario y su caja a mano, y responde a tres problemas de su operación diaria:
+1. **Ingresar las facturas cuesta horas:** Las facturas de los proveedores se digitan a mano en libretas o planillas, y los errores llegan a los costos, al stock y al margen. GesTock lee el documento con IA multimodal (*Google Gemini AI Studio*), propone los ítems, costos, impuestos y precios de venta, y una persona los revisa y confirma.
+2. **El stock registrado no es el de la góndola:** Los quiebres se descubren cuando el cliente pide el producto y las mermas por vencimiento pasan sin detectarse. GesTock lleva el inventario por lote, con semáforo de vencimientos y salida FEFO (*D.S. 977/96 MINSAL*), y avisa por correo lo que hay que reponer según la demanda real.
+3. **La venta se anota, pero las cuentas se rehacen a mano:** El local lleva registro escrito de lo que vende, pero cuadrar la caja y conocer el margen exige sumar al final del día. GesTock muestra en un panel las ventas, la ganancia estimada y lo cobrado por cada medio de pago, y cierra la caja con arqueo ciego por denominación.
+
+La operación se guarda primero en el equipo del local (SQLite), de modo que la caja sigue vendiendo sin internet y sube lo pendiente a la nube (*PostgreSQL 16*) al sincronizar. El sistema aplica la Ley de Redondeo en efectivo (Ley N° 20.956) y arma las boletas, facturas, guías y notas de crédito con el formato del SII; sin el certificado digital y los folios autorizados del comercio, los documentos llevan folio provisional y no se envían.
 
 ---
 
