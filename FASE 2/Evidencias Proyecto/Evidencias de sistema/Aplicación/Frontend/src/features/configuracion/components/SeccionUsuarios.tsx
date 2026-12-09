@@ -116,6 +116,7 @@ export function SeccionUsuarios() {
                       <IconButton
                         size="small"
                         color="error"
+                        aria-label="Dar de baja"
                         onClick={() => setDandoDeBaja(usuario)}
                         disabled={usuario.id === yo?.id}
                       >

@@ -26,6 +26,7 @@ type CarritoState = {
   montoRecibido: number // con cuanto paga el cliente en efectivo
   tipoTarjeta: TipoTarjeta | null // credito o debito, cuando se cobra con tarjeta
   cobrando: boolean // la maquina esta procesando: el ticket queda congelado
+  ventaId: string | null // id del intento de cobro en curso
 
   agregar: (producto: Producto) => void
   confirmarVencido: () => void
@@ -42,6 +43,7 @@ type CarritoState = {
   fijarMontoRecibido: (monto: number) => void
   cambiarTipoTarjeta: (tipo: TipoTarjeta | null) => void
   marcarCobrando: (cobrando: boolean) => void
+  fijarVentaId: (ventaId: string) => void
 }
 
 // estado inicial del ticket
@@ -56,6 +58,7 @@ const ticketVacio = {
   montoRecibido: 0,
   tipoTarjeta: null,
   cobrando: false,
+  ventaId: null,
 }
 
 // carrito de la venta actual
@@ -127,6 +130,8 @@ export const useCarritoStore = create<CarritoState>((set) => ({
   limpiar: () => set((estado) => (estado.cobrando ? {} : ticketVacio)),
 
   marcarCobrando: (cobrando) => set({ cobrando }),
+
+  fijarVentaId: (ventaId) => set({ ventaId }),
 
   cambiarMetodoPago: (metodo) => set({ metodoPago: metodo }),
 

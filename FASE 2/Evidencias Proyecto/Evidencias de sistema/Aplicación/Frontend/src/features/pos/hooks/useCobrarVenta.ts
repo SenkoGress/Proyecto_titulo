@@ -5,7 +5,7 @@ import { useCarritoStore } from '@/features/pos/stores/carritoStore'
 import { tieneAlcohol } from '@/features/pos/utils/alcohol'
 import { tipoTarjetaParaCobro } from '@/features/pos/utils/tipoTarjeta'
 import { faltaElMontoRecibido } from '@/features/pos/utils/pagoEnEfectivo'
-import { cobroSinVenta } from '@/features/pos/utils/errorVenta'
+import { cobroSinVenta, conservaElIdDeVenta } from '@/features/pos/utils/errorVenta'
 import { totalCobrado } from '@/features/pos/utils/totalCobrado'
 import type { ItemCheckout, VentaRegistrada } from '@/features/pos/types'
 import { tenantActual, usuarioActualId } from '@/features/auth/utils/identidad'
@@ -26,8 +26,10 @@ export function useCobrarVenta() {
       tipoComprobante,
       receptorEmpresa,
       montoRecibido,
+      ventaId,
       limpiar,
       marcarCobrando,
+      fijarVentaId,
     } = useCarritoStore.getState()
 
     // nada que cobrar o ya cobrando
@@ -56,6 +58,11 @@ export function useCobrarVenta() {
       codigo_ila: linea.producto.impuesto_adicional_codigo ?? undefined,
     }))
 
+    // el mismo id reintenta la venta anterior y el servidor no la cobra de nuevo. Si el intento
+    // anterior no cobro nada, parte uno nuevo. Al vaciar el ticket queda en null: otro cliente, otro id
+    const idDelIntento = ventaId && conservaElIdDeVenta(registrarVenta.error) ? ventaId : crypto.randomUUID()
+    fijarVentaId(idDelIntento)
+
     // el ticket queda congelado hasta que la maquina responda: lo que se agregara en ese rato se
     // perderia al vaciarlo, y Escape lo dejaba vacio a medio cobrar
     marcarCobrando(true)
@@ -64,6 +71,7 @@ export function useCobrarVenta() {
       {
         tenant_id: tenantActual(),
         usuario_id: usuarioActualId(),
+        venta_id: idDelIntento,
         items,
         metodo_pago: metodoPago,
         tipo_comprobante: tipoComprobante,

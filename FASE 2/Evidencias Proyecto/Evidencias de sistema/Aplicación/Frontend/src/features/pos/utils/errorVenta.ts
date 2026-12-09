@@ -28,6 +28,18 @@ export function cobroSinVenta(error: unknown): boolean {
   return codigoVenta(error) === 'COBRO_SIN_VENTA'
 }
 
+// la peticion no llego a destino o no volvio: la venta pudo quedar registrada igual
+export function sinRespuesta(error: unknown): boolean {
+  return isAxiosError(error) && !error.response
+}
+
+// el reintento va con el mismo id solo si esa venta puede seguir viva en el servidor: asi la
+// responde sin cobrar de nuevo. En los demas errores no se cobro nada y el intento parte limpio
+export function conservaElIdDeVenta(error: unknown): boolean {
+  if (!error) return false
+  return sinRespuesta(error) || codigoVenta(error) === 'COBRO_EN_CURSO'
+}
+
 // el rut del emisor va en cada boleta y solo el administrador puede corregirlo en Configuracion
 export function emisorSinRutValido(error: unknown): boolean {
   return codigoVenta(error) === 'EMISOR_RUT_INVALIDO'

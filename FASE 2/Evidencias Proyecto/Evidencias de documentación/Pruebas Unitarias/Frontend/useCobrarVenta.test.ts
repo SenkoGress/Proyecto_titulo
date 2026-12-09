@@ -129,3 +129,126 @@ describe('useCobrarVenta: lo que el atajo no puede saltarse', () => {
     expect(mutate).not.toHaveBeenCalled()
   })
 })
+
+function sinRespuestaError() {
+  return new AxiosError('Network Error', 'ERR_NETWORK')
+}
+
+function enCursoError() {
+  const error = new AxiosError('Request failed', 'ERR_BAD_REQUEST')
+  error.response = {
+    status: 409,
+    data: { error: 'COBRO_EN_CURSO', message: 'Esta venta se esta cobrando.' },
+    statusText: '',
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  }
+  return error
+}
+
+function sinStockError() {
+  const error = new AxiosError('Request failed', 'ERR_BAD_REQUEST')
+  error.response = {
+    status: 409,
+    data: { error: 'STOCK_INSUFICIENTE', message: 'Falta stock.' },
+    statusText: '',
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+  }
+  return error
+}
+
+const FORMATO_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+const idEnviado = (llamada: number) => mutate.mock.calls[llamada][0].venta_id as string
+
+// Sin un id que el servidor reconozca, un reintento despues de una caida de red le cobra dos veces
+// al mismo cliente. El id se conserva mientras esa venta pueda seguir viva y se renueva en cuanto no
+describe('useCobrarVenta: el id del intento de cobro', () => {
+  beforeEach(() => {
+    mutate.mockClear()
+    estado.error = null
+    estado.isPending = false
+    carrito().marcarCobrando(false)
+    carrito().limpiar()
+  })
+  afterEach(cleanup)
+
+  it('el cobro va con un id en formato uuid', () => {
+    const { result } = renderHook(() => useCobrarVenta())
+    act(() => {
+      carrito().agregar(galletas)
+      carrito().cambiarMetodoPago('TRANSBANK')
+    })
+
+    act(() => result.current.cobrar())
+
+    expect(idEnviado(0)).toMatch(FORMATO_UUID)
+  })
+
+  it('si no llego respuesta, el reintento va con el mismo id', () => {
+    const { result, rerender } = renderHook(() => useCobrarVenta())
+    act(() => {
+      carrito().agregar(galletas)
+      carrito().cambiarMetodoPago('TRANSBANK')
+    })
+
+    act(() => result.current.cobrar())
+    estado.error = sinRespuestaError()
+    rerender()
+    act(() => result.current.cobrar())
+
+    expect(mutate).toHaveBeenCalledTimes(2)
+    expect(idEnviado(1)).toBe(idEnviado(0))
+  })
+
+  it('con el cobro en curso, el reintento va con el mismo id', () => {
+    const { result, rerender } = renderHook(() => useCobrarVenta())
+    act(() => {
+      carrito().agregar(galletas)
+      carrito().cambiarMetodoPago('TRANSBANK')
+    })
+
+    act(() => result.current.cobrar())
+    estado.error = enCursoError()
+    rerender()
+    act(() => result.current.cobrar())
+
+    expect(idEnviado(1)).toBe(idEnviado(0))
+  })
+
+  it('si no se cobro nada, el intento parte con otro id', () => {
+    const { result, rerender } = renderHook(() => useCobrarVenta())
+    act(() => {
+      carrito().agregar(galletas)
+      carrito().cambiarMetodoPago('TRANSBANK')
+    })
+
+    act(() => result.current.cobrar())
+    estado.error = sinStockError()
+    rerender()
+    act(() => result.current.cobrar())
+
+    expect(idEnviado(1)).not.toBe(idEnviado(0))
+  })
+
+  it('el ticket del siguiente cliente parte con otro id', () => {
+    const { result } = renderHook(() => useCobrarVenta())
+    act(() => {
+      carrito().agregar(galletas)
+      carrito().cambiarMetodoPago('TRANSBANK')
+    })
+    act(() => result.current.cobrar())
+
+    // lo que hace la venta cuando se cierra: se apaga la marca y se vacia el ticket
+    act(() => {
+      carrito().marcarCobrando(false)
+      carrito().limpiar()
+      carrito().agregar(galletas)
+      carrito().cambiarMetodoPago('TRANSBANK')
+    })
+    act(() => result.current.cobrar())
+
+    expect(idEnviado(1)).not.toBe(idEnviado(0))
+  })
+})

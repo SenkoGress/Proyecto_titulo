@@ -56,7 +56,12 @@ function Cantidad({
 }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-      <IconButton size="small" onClick={() => onCambiar(valor - 1)} disabled={valor <= 0}>
+      <IconButton
+        size="small"
+        aria-label="Quitar una unidad"
+        onClick={() => onCambiar(valor - 1)}
+        disabled={valor <= 0}
+      >
         <RemoveOutlined fontSize="small" />
       </IconButton>
 
@@ -64,7 +69,12 @@ function Cantidad({
         {valor} / {maximo}
       </Typography>
 
-      <IconButton size="small" onClick={() => onCambiar(valor + 1)} disabled={valor >= maximo}>
+      <IconButton
+        size="small"
+        aria-label="Agregar una unidad"
+        onClick={() => onCambiar(valor + 1)}
+        disabled={valor >= maximo}
+      >
         <AddOutlined fontSize="small" />
       </IconButton>
     </Box>
@@ -155,8 +165,10 @@ export function DialogoDevolucion({ venta, onCerrar }: Props) {
             {devolucion.data.message}
 
             <Typography variant="body2" sx={{ mt: 1 }}>
-              Nota de credito N° {devolucion.data.data.folio_nc} por{' '}
-              {formatoClp(devolucion.data.data.total_devuelto)}. El stock ya volvio al inventario.
+              {devolucion.data.data.folio_nc !== null
+                ? `Nota de credito N° ${devolucion.data.data.folio_nc} por ${formatoClp(devolucion.data.data.total_devuelto)}.`
+                : `Devolucion registrada por ${formatoClp(devolucion.data.data.total_devuelto)}.`}{' '}
+              El stock ya volvio al inventario.
             </Typography>
 
             <Typography variant="body2" sx={{ mt: 1 }}>
@@ -170,7 +182,7 @@ export function DialogoDevolucion({ venta, onCerrar }: Props) {
           <>
             <Alert severity="warning" sx={{ mb: 2 }}>
               <AlertTitle sx={{ fontWeight: 700 }}>Esto no se puede deshacer</AlertTitle>
-              Se emite una nota de credito electronica (DTE 61) que anula el documento original y el stock vuelve al
+              Se emite una nota de credito electronica (DTE 61) por lo devuelto y el stock vuelve al
               inventario.
             </Alert>
 

@@ -5,7 +5,11 @@ import Typography from '@mui/material/Typography'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import { ErrorBox } from '@/shared/components/ui/ErrorBox'
-import { useDtesEmitidos, useTransacciones } from '@/features/ventas/hooks/useVentas'
+import {
+  useDtesEmitidos,
+  useRecorteTransacciones,
+  useTransacciones,
+} from '@/features/ventas/hooks/useVentas'
 import { armarFilasVenta } from '@/features/ventas/utils/filaVenta'
 import { filtrarVentas } from '@/features/ventas/utils/filtrosVentas'
 import { resumirVentas } from '@/features/ventas/utils/resumenVentas'
@@ -23,6 +27,7 @@ import type { RangoFecha, TipoMovimiento } from '@/features/ventas/utils/filtros
 // registro cronologico y auditoria de documentos
 export function AuditoriaVentasTecnica() {
   const transacciones = useTransacciones()
+  const recorte = useRecorteTransacciones()
   const dtes = useDtesEmitidos()
 
   const [busqueda, setBusqueda] = useState('')
@@ -97,8 +102,9 @@ export function AuditoriaVentasTecnica() {
       <PanelAuditoriaDte dtes={dtes.data ?? []} />
 
       <Typography variant="caption" color="text.secondary">
-        GET /pos/transactions entrega las ultimas 100 filas de transacciones_venta sin filtro por fecha ni
-        paginacion: los filtros de esta pantalla trabajan sobre esas 100.
+        {recorte.data && recorte.data.mostradas < recorte.data.total
+          ? `GET /pos/transactions entrego ${recorte.data.mostradas} de ${recorte.data.total} filas de transacciones_venta, sin paginacion: los filtros de esta pantalla trabajan sobre esas ${recorte.data.mostradas}.`
+          : 'GET /pos/transactions entrega las filas mas recientes de transacciones_venta sin filtro por fecha ni paginacion: los filtros de esta pantalla trabajan sobre las que llegaron.'}
       </Typography>
 
       {viendoTicket && <DialogoTicketVenta venta={viendoTicket} onCerrar={() => setViendoTicket(null)} />}

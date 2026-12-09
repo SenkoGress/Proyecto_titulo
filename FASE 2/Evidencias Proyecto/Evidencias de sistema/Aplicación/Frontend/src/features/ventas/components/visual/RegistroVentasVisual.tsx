@@ -5,7 +5,11 @@ import Typography from '@mui/material/Typography'
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import { ErrorBox } from '@/shared/components/ui/ErrorBox'
-import { useDtesEmitidos, useTransacciones } from '@/features/ventas/hooks/useVentas'
+import {
+  useDtesEmitidos,
+  useRecorteTransacciones,
+  useTransacciones,
+} from '@/features/ventas/hooks/useVentas'
 import { armarFilasVenta } from '@/features/ventas/utils/filaVenta'
 import { filtrarVentas } from '@/features/ventas/utils/filtrosVentas'
 import { resumirVentas } from '@/features/ventas/utils/resumenVentas'
@@ -22,6 +26,7 @@ import type { RangoFecha, TipoMovimiento } from '@/features/ventas/utils/filtros
 // historial de ventas para el dueno del local
 export function RegistroVentasVisual() {
   const transacciones = useTransacciones()
+  const recorte = useRecorteTransacciones()
   const dtes = useDtesEmitidos()
 
   const [busqueda, setBusqueda] = useState('')
@@ -111,8 +116,9 @@ export function RegistroVentasVisual() {
       />
 
       <Typography variant="caption" color="text.secondary">
-        El backend entrega las ultimas 100 ventas, sin filtro por fecha: los filtros de esta pantalla trabajan sobre
-        esas 100.
+        {recorte.data && recorte.data.mostradas < recorte.data.total
+          ? `El servidor entrega las ${recorte.data.mostradas} ventas mas recientes de ${recorte.data.total}: los filtros de esta pantalla trabajan sobre esas ${recorte.data.mostradas}.`
+          : 'El servidor entrega las ventas mas recientes sin filtro por fecha: los filtros de esta pantalla trabajan sobre las que llegaron.'}
       </Typography>
 
       {viendoTicket && <DialogoTicketVenta venta={viendoTicket} onCerrar={() => setViendoTicket(null)} />}

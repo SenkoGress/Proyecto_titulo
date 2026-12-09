@@ -42,7 +42,10 @@ export type Transaccion = {
 
 export type RespuestaTransacciones = {
   success: boolean
+  // cuantas filas vienen en esta respuesta
   count: number
+  // cuantas hay en total: si es mayor que count, la lista viene recortada
+  total: number
   data: Transaccion[]
 }
 
@@ -82,7 +85,8 @@ export type RespuestaDevolucion = {
   message: string
   data: {
     devolucion_id: string
-    folio_nc: number
+    // null si la venta no tenia documento o la nota de credito fallo: el motivo va en message
+    folio_nc: number | null
     monto_total: number
     total_devuelto: number
     // lo que registro el servidor; null en una devolucion anterior a la 1.0.6

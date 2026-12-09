@@ -149,6 +149,7 @@ export function TablaProveedoresTecnica({ fichas, ordenesPorProveedor, onEditar,
                         <IconButton
                           size="small"
                           color="primary"
+                          aria-label="Armar pedido por correo"
                           onClick={() => onPedir(ficha)}
                           disabled={!tieneCorreo(ficha.email)}
                         >

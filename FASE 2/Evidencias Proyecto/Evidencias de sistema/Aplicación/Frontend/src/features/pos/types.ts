@@ -75,6 +75,8 @@ export type ItemCheckout = {
 export type PeticionCheckout = {
   tenant_id: string
   usuario_id: string
+  // id del intento de cobro: si el mismo llega dos veces el servidor responde la venta sin cobrarla otra vez
+  venta_id: string
   items: ItemCheckout[]
   metodo_pago: MetodoPago
   tipo_comprobante: TipoComprobante
@@ -108,6 +110,8 @@ export type DteEmitido = {
 // venta guardada (respuesta 201)
 export type VentaRegistrada = {
   saleId: string
+  // la venta ya estaba registrada: el servidor la devolvio sin cobrar de nuevo
+  duplicada?: boolean
   folio: string
   total: number
   unidades: number

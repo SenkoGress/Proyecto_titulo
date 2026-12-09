@@ -15,6 +15,17 @@ export function useTransacciones() {
     queryKey: ['pos', 'transacciones'],
     queryFn: obtenerTransacciones,
     refetchInterval: INTERVALO_REFRESCO_MS,
+    select: (respuesta) => respuesta.data,
+  })
+}
+
+// cuantas ventas muestra el servidor y cuantas hay: sirve para avisar que la lista viene recortada
+export function useRecorteTransacciones() {
+  return useQuery({
+    queryKey: ['pos', 'transacciones'],
+    queryFn: obtenerTransacciones,
+    refetchInterval: INTERVALO_REFRESCO_MS,
+    select: (respuesta) => ({ mostradas: respuesta.count, total: respuesta.total }),
   })
 }
 

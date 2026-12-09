@@ -10,10 +10,11 @@ import type {
   RespuestaTransacciones,
 } from '@/features/ventas/types'
 
-// ultimas 100 ventas y devoluciones, de la mas nueva a la mas antigua
+// ventas y devoluciones, de la mas nueva a la mas antigua. Sin fechas el servidor manda los ultimos
+// 31 dias, o las 100 mas recientes si en ese plazo hay menos
 export async function obtenerTransacciones() {
   const { data } = await httpClient.get<RespuestaTransacciones>(endpoints.pos.transacciones)
-  return data.data
+  return data
 }
 
 // documentos tributarios emitidos, para saber que comprobante tiene cada venta

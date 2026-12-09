@@ -103,7 +103,7 @@ export function FilaConciliacionTecnica({ item, onCambiar, onEliminar }: Props) 
       </TableCell>
 
       <TableCell align="center" padding="checkbox">
-        <IconButton size="small" color="error" onClick={onEliminar}>
+        <IconButton size="small" color="error" aria-label="Eliminar el item" onClick={onEliminar}>
           <DeleteOutlineIcon fontSize="small" />
         </IconButton>
       </TableCell>
