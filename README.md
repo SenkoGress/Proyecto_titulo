@@ -31,6 +31,8 @@ Tres funciones dependen de servicios externos con credenciales propias, que no v
 
 Para cobrar en el ambiente de prueba de Mercado Pago, sin dinero real, `pagos.json` lleva `PAGOS_MODO` en `sandbox`, el token de prueba en `MP_ACCESS_TOKEN` y `MP_SANDBOX_RESULTADO` en `processed`. Para el correo de Gmail se usa una contraseña de aplicación, no la de la cuenta. El paso a paso de cada máquina está en la [Guía de Máquinas de Pago](./FASE%202/Evidencias%20Proyecto/Evidencias%20de%20documentaci%C3%B3n/Guia%20Maquinas%20De%20Pago.docx).
 
+Para usar una nube propia con la aplicación de escritorio, con Docker Desktop abierto y desde la carpeta del repositorio: copie `.env.example` como `.env` y defina en él `PGPASSWORD` (una clave cualquiera) y `JWT_SECRET` (32 caracteres o más), porque Docker Compose los exige aunque solo se levante la base; luego ejecute `docker compose up -d postgres` y ponga la misma `PGPASSWORD` en `configuracion.json`. La base queda disponible solo en el propio equipo.
+
 Sin estos archivos la aplicación igual vende, cobra en modo simulado, lee las facturas en PDF digital con su lector local y avisa que el correo no se envió. Las credenciales nunca se suben al repositorio: quien evalúa el proyecto recibe las de prueba por un enlace privado.
 
 ---
