@@ -8,9 +8,9 @@
 
 La aplicación de escritorio para Windows se descarga desde las publicaciones del repositorio de trabajo, sin necesidad de cuenta:
 
-**[Descargar GesTock 1.0.8 para Windows](https://github.com/SenkoGress/Proyecto_titulo/releases/latest)** · [descarga directa del instalador](https://github.com/SenkoGress/Proyecto_titulo/releases/download/v1.0.8/GesTock-1.0.8-instalador.exe) (132 MB)
+**[Descargar GesTock 1.0.9 para Windows](https://github.com/SenkoGress/Proyecto_titulo/releases/latest)** · [descarga directa del instalador](https://github.com/SenkoGress/Proyecto_titulo/releases/download/v1.0.9/GesTock-1.0.9-instalador.exe) (132 MB)
 
-1. Ejecute `GesTock-1.0.8-instalador.exe`. Windows muestra un aviso azul porque el instalador no está firmado: elija «Más información» y luego «Ejecutar de todas formas».
+1. Ejecute `GesTock-1.0.9-instalador.exe`. Windows muestra un aviso azul porque el instalador no está firmado: elija «Más información» y luego «Ejecutar de todas formas».
 2. En el primer arranque, cree la cuenta de administrador y marque la casilla del catálogo de demostración (25 productos y 5 proveedores).
 
 La aplicación funciona sin configuración adicional: vende, emite boletas con folios provisionales (sin validez ante el SII hasta cargar los folios que autoriza el SII) y cobra con tarjeta en modo simulado. El correo, la lectura de facturas con inteligencia artificial y el ambiente de prueba de las máquinas de pago necesitan los archivos de configuración del local, explicados más abajo.
@@ -121,6 +121,8 @@ Proyecto_titulo/
 
 ### Opción A: Ejecución desde este Repositorio (`Proyecto_titulo`)
 
+La copia del código en las evidencias sirve para revisarlo y para levantar el sistema. En Windows conviene clonar en una ruta corta, por ejemplo `C:\GesTock`: las rutas de las evidencias son largas y Windows no admite archivos con una ruta total de más de 260 caracteres. Las pruebas automatizadas se corren desde el repositorio de desarrollo (Opción B), porque dependen de su estructura de carpetas.
+
 #### 1. Backend API (Servidor Express & Base de Datos)
 ```bash
 # 1. Navegar al directorio del Backend
@@ -133,9 +135,9 @@ cp .env.example .env
 npm install
 
 # 4. Iniciar el servidor en modo desarrollo (compilación TS en memoria)
-npm run dev
+npx ts-node src/index.ts
 ```
-*El servidor arrancará en `http://localhost:3000` e inicializará automáticamente el motor local SQLite con la siembra de datos demo.*
+*El servidor arrancará en `http://localhost:3000` e inicializará automáticamente el motor local SQLite con la siembra de datos demo. Se entra con `admin@gestock.cl` / `admin123` o `cajero@gestock.cl` / `cajero123`.*
 
 #### 2. Frontend SPA (Punto de Venta React 19)
 ```bash
@@ -154,8 +156,8 @@ npm run dev
 *La interfaz gráfica interactiva quedará disponible en `http://localhost:5173`.*
 
 #### 3. Ejecución de Pruebas Automatizadas
+Desde el repositorio de desarrollo (`GesTock`), después de `npm install`:
 ```bash
-cd "FASE 2/Evidencias Proyecto/Evidencias de sistema/Aplicación/Backend"
 
 # Ejecutar las 278 pruebas de integración (26 suites) sobre pg-mem
 npm test
@@ -186,12 +188,18 @@ Si se desea clonar y ejecutar el repositorio de trabajo continuo con soporte Doc
 git clone https://github.com/Kreiros/GesTock.git
 cd GesTock
 
-# 2. Variables de entorno
+# 2. Variables de entorno: copiar la plantilla y completar en .env, antes de levantar,
+#    las cuatro que el contenedor exige (corre en modo produccion):
+#      PGPASSWORD=             una clave cualquiera para la base de la nube
+#      JWT_SECRET=             32 caracteres o mas, distinta a la de ejemplo
+#      INITIAL_ADMIN_EMAIL=    el correo de la primera cuenta de administrador
+#      INITIAL_ADMIN_PASSWORD= su clave, de 8 caracteres o mas
 cp .env.example .env
 
 # 3. Levantar entorno completo con Docker Compose (PostgreSQL + Backend API)
 docker compose up --build
 ```
+*Disponible en `http://localhost:3000/`, con la cuenta definida en `INITIAL_ADMIN_EMAIL`.* *Sin `PGPASSWORD` Docker Compose se detiene; con el `JWT_SECRET` de ejemplo el servidor no arranca; y sin la cuenta inicial no hay con qué entrar, porque en producción no se crean las cuentas de prueba.*
 
 ---
 
