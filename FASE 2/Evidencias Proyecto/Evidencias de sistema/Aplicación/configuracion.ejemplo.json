@@ -1,0 +1,15 @@
+{
+  "GEMINI_API_KEY": "",
+  "GEMINI_MODELS": "gemini-3.1-flash-lite,gemini-flash-latest,gemini-3.6-flash",
+  "SMTP_HOST": "smtp.gmail.com",
+  "SMTP_PORT": "587",
+  "SMTP_USER": "",
+  "SMTP_PASSWORD": "",
+  "SMTP_FROM": "",
+  "PGHOST": "",
+  "PGPORT": "",
+  "PGUSER": "",
+  "PGPASSWORD": "",
+  "PGDATABASE": "",
+  "PGSSL": ""
+}

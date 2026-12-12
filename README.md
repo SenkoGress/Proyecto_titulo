@@ -13,7 +13,25 @@ La aplicación de escritorio para Windows se descarga desde las publicaciones de
 1. Ejecute `GesTock-1.0.8-instalador.exe`. Windows muestra un aviso azul porque el instalador no está firmado: elija «Más información» y luego «Ejecutar de todas formas».
 2. En el primer arranque, cree la cuenta de administrador y marque la casilla del catálogo de demostración (25 productos y 5 proveedores).
 
-La aplicación funciona sin configuración adicional: vende, emite boletas con folios provisionales (sin validez ante el SII hasta cargar los folios que autoriza el SII) y cobra con tarjeta en modo simulado. El correo, la lectura de facturas con inteligencia artificial y el ambiente de prueba de las máquinas de pago necesitan los archivos de configuración del local, que se entregan aparte.
+La aplicación funciona sin configuración adicional: vende, emite boletas con folios provisionales (sin validez ante el SII hasta cargar los folios que autoriza el SII) y cobra con tarjeta en modo simulado. El correo, la lectura de facturas con inteligencia artificial y el ambiente de prueba de las máquinas de pago necesitan los archivos de configuración del local, explicados más abajo.
+
+### Configuración opcional: correo, facturas con IA y máquinas de pago
+
+Tres funciones dependen de servicios externos con credenciales propias, que no viajan en el instalador ni en el repositorio. Se activan con dos archivos en la carpeta de datos de la aplicación:
+
+| Archivo | Plantilla | Qué activa |
+| :--- | :--- | :--- |
+| `pagos.json` | [`pagos.ejemplo.json`](./FASE%202/Evidencias%20Proyecto/Evidencias%20de%20sistema/Aplicaci%C3%B3n/pagos.ejemplo.json) | El cobro en el ambiente de prueba (*sandbox*) o en las máquinas reales de Transbank, Mercado Pago y SumUp |
+| `configuracion.json` | [`configuracion.ejemplo.json`](./FASE%202/Evidencias%20Proyecto/Evidencias%20de%20sistema/Aplicaci%C3%B3n/configuracion.ejemplo.json) | La lectura de facturas fotografiadas o escaneadas (Google Gemini), el envío de correos y la nube propia |
+
+1. En GesTock, abra el menú **Archivo → Carpeta de datos** (es `%APPDATA%\GesTock\datos`).
+2. Copie ahí la plantilla y quítele `.ejemplo` del nombre: `pagos.json` o `configuracion.json`.
+3. Complete solo los campos que va a usar y guarde. Un campo vacío se ignora.
+4. Cierre GesTock y vuelva a abrirlo: los archivos se leen al iniciar.
+
+Para cobrar en el ambiente de prueba de Mercado Pago, sin dinero real, `pagos.json` lleva `PAGOS_MODO` en `sandbox`, el token de prueba en `MP_ACCESS_TOKEN` y `MP_SANDBOX_RESULTADO` en `processed`. Para el correo de Gmail se usa una contraseña de aplicación, no la de la cuenta. El paso a paso de cada máquina está en la [Guía de Máquinas de Pago](./FASE%202/Evidencias%20Proyecto/Evidencias%20de%20documentaci%C3%B3n/Guia%20Maquinas%20De%20Pago.docx).
+
+Sin estos archivos la aplicación igual vende, cobra en modo simulado, lee las facturas en PDF digital con su lector local y avisa que el correo no se envió. Las credenciales nunca se suben al repositorio: quien evalúa el proyecto recibe las de prueba por un enlace privado.
 
 ---
 
@@ -39,7 +57,7 @@ La operación se guarda primero en el equipo del local (SQLite), de modo que la 
 | **Persistencia Dual** | PostgreSQL 16 (nube) y SQLite mediante `node:sqlite` (caja) | Modelo dual de 30 tablas más la tabla de control `_migrations`, con integridad referencial y banderas `is_dirty` para la sincronización. |
 | **Inteligencia Artificial** | Google Gemini AI Studio API (Flash / Vision) | Extracción OCR estructurada de facturas de compra y normalización de catálogos. |
 | **Pasarelas de Pago** | Sandbox Transbank Webpay Plus, Mercado Pago, SumUp | Simulación de cobros con tarjeta y prevención de doble tributación (Res. Exenta N° 176). |
-| **Testing Automatizado** | Jest 29, `ts-jest`, `pg-mem`, Vitest | **1.090 pruebas automatizadas** medidas el 01-12-2026: 403 unitarias en 33 suites, 278 de integración en 26 suites (más 1 omitida, que necesita PostgreSQL real) y 409 de interfaz en 53 archivos. Se suman 119 comprobaciones de extremo a extremo y 7 escenarios de rendimiento con percentiles. |
+| **Testing Automatizado** | Jest 29, `ts-jest`, `pg-mem`, Vitest | **1.102 pruebas automatizadas**: 403 unitarias en 33 suites y 278 de integración en 26 suites (más 1 omitida, que necesita PostgreSQL real), medidas el 01-12-2026, y 421 de interfaz en 53 archivos, medidas el 12-12-2026. Se suman 119 comprobaciones de extremo a extremo y 7 escenarios de rendimiento con percentiles. |
 | **DevOps & Despliegue** | Docker, Docker Compose, Git / GitHub | Empaquetado en contenedores y control de versiones centralizado. |
 
 ---
@@ -89,7 +107,7 @@ Proyecto_titulo/
 │   ├── Evidencias Individuales/           # Diarios de reflexión (2.1) y autoevaluación (2.2)
 │   └── Evidencias Grupales/
 └── FASE 3/
-    ├── Evidencias Grupales/               # (En preparación - Transición y Cierre)
+    ├── Evidencias Grupales/               # Presentación Final del proyecto.pptx (defensa)
     └── Evidencias Individuales/
 ```
 
@@ -209,7 +227,7 @@ docker compose up --build
 El proyecto se desarrolla bajo el marco de **RUP (Rational Unified Process)**, con un enfoque iterativo e incremental orientado a la arquitectura y mitigación temprana de riesgos. Es la única metodología del proyecto. Los documentos Product Backlog, Sprint Backlog, Definition of Done y Retrospectivas son artefactos de RUP con su nombre de uso común: la Lista de Requisitos Priorizada, el Plan de Iteración, los Criterios de Aceptación y la Evaluación de Iteración. La equivalencia y la elección de RUP frente a Cascada y Scrum están en la guía 1.5 de la Fase 1.
 
 - **Incepción y Elaboración (Fase 1 - 20%):** Definición de la visión, justificación económica (*Business Case*), especificación de requisitos y diseño de la arquitectura base. Se elaboraron los artefactos UML (Casos de Uso, Clases, Componentes, Despliegue, Secuencia) y el modelo entidad-relación inicial.
-- **Construcción (Fase 2 - 50%):** Implementación técnica modular del software. Desarrollo del Backend API con persistencia dual (30 tablas persistentes), autenticación criptográfica JWT/Bcrypt, interfaz React 19, integración de IA Gemini OCR para facturas, simulación de pasarelas de pago y acreditación de calidad mediante **1.090 pruebas automatizadas** (403 unitarias, 278 de integración y 409 de interfaz), 119 comprobaciones de extremo a extremo y 7 escenarios de rendimiento con percentiles.
+- **Construcción (Fase 2 - 50%):** Implementación técnica modular del software. Desarrollo del Backend API con persistencia dual (30 tablas persistentes), autenticación criptográfica JWT/Bcrypt, interfaz React 19, integración de IA Gemini OCR para facturas, simulación de pasarelas de pago y acreditación de calidad mediante **1.102 pruebas automatizadas** (403 unitarias, 278 de integración y 421 de interfaz), 119 comprobaciones de extremo a extremo y 7 escenarios de rendimiento con percentiles.
 - **Transición (Fase 3 - 30%):** Despliegue del MVP, ejecución del plan de pruebas y de las pruebas de rendimiento, documentación de usuario, manuales de instalación y preparación de la defensa de título ante la comisión evaluadora.
 
 ---

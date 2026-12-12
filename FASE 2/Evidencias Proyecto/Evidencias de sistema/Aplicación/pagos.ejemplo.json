@@ -1,0 +1,13 @@
+{
+  "PAGOS_MODO": "simulado",
+  "PAGOS_ESPERA_MAXIMA_MS": "120000",
+  "TBK_POS_PUERTO": "",
+  "MP_ACCESS_TOKEN": "",
+  "MP_TERMINAL_ID": "",
+  "MP_SANDBOX_RESULTADO": "",
+  "SUMUP_API_KEY": "",
+  "SUMUP_MERCHANT_CODE": "",
+  "SUMUP_READER_ID": "",
+  "SUMUP_AFFILIATE_KEY": "",
+  "SUMUP_APP_ID": ""
+}
