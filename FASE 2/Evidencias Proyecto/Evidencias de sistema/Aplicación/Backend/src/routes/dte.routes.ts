@@ -13,6 +13,13 @@ import { defaultSiiCertification } from '../dte/sii-certification.service';
 import { defaultF29ReportService } from '../dte/f29-report.service';
 import { defaultSiiEnvio } from '../dte/sii-envio.service';
 import { defaultSqliteClient } from '../database/sqlite/client';
+import { defaultEmailService } from '../notifications/email.service';
+import { defaultTenantConfigService } from '../config/tenant-config.service';
+import {
+  redactarComprobanteCliente,
+  type DatosComprobante,
+  type LineaComprobante
+} from '../notifications/comprobante-cliente';
 import { TipoDTE } from '../dte/types';
 import { logger } from '../utils/logger';
 import { mesLocal } from '../utils/fecha-local';
@@ -51,6 +58,83 @@ function itemsValidos(items: Array<Record<string, unknown>>): boolean {
 export const dteRouter = Router();
 
 const DEFAULT_TENANT = '00000000-0000-0000-0000-000000000001';
+
+// nombre con el que el cliente reconoce el documento
+function nombreDelDocumento(tipoDte: number): string {
+  if (tipoDte === TipoDTE.BOLETA_ELECTRONICA) return 'BOLETA ELECTRÓNICA';
+  if (tipoDte === TipoDTE.BOLETA_EXENTA) return 'BOLETA EXENTA';
+  return 'NOTA DE CRÉDITO';
+}
+
+// productos de la venta, como se los lleva el cliente
+function lineasDeVenta(ventaId: string): LineaComprobante[] {
+  const filas = defaultSqliteClient.query<any>(
+    `SELECT dv.cantidad, dv.precio_unitario, dv.subtotal, p.nombre
+     FROM detalle_venta dv
+     JOIN productos p ON p.id = dv.producto_id
+     WHERE dv.venta_id = ?`,
+    [ventaId]
+  );
+
+  return filas.map((f) => ({
+    nombre: String(f.nombre),
+    cantidad: Number(f.cantidad) || 0,
+    precioUnitario: Number(f.precio_unitario) || 0,
+    subtotal: Number(f.subtotal) || 0
+  }));
+}
+
+/**
+ * Arma el comprobante que se envia por correo.
+ *
+ * Con documento tributario manda la boleta. Una venta con tarjeta en modelo B no emite documento,
+ * y ahi el cliente igual se lleva el detalle de lo que pago, dicho como lo que es: un comprobante
+ * de venta que no reemplaza a la boleta.
+ */
+function armarComprobante(tenantId: string, dteId?: string, ventaId?: string): DatosComprobante | null {
+  const dte = dteId
+    ? defaultDteEmitter.getDteById(dteId)
+    : ventaId
+      ? defaultSqliteClient.queryOne<any>(
+          `SELECT * FROM sii_dte_emitidos WHERE venta_id = ? ORDER BY created_at DESC LIMIT 1`,
+          [ventaId]
+        )
+      : null;
+
+  if (dte) {
+    return {
+      nombreDocumento: nombreDelDocumento(Number(dte.tipo_dte)),
+      tributario: true,
+      folio: Number(dte.folio),
+      fecha: dte.fecha_emision,
+      emisor: { razonSocial: dte.razon_social_emisor, rut: dte.rut_emisor },
+      items: dte.venta_id ? lineasDeVenta(dte.venta_id) : [],
+      neto: Number(dte.monto_neto) || 0,
+      iva: Number(dte.monto_iva) || 0,
+      exento: Number(dte.monto_exento) || 0,
+      ila: Number(dte.monto_ila) || 0,
+      total: Number(dte.monto_total) || 0
+    };
+  }
+
+  if (!ventaId) return null;
+
+  const venta = defaultSqliteClient.queryOne<any>(
+    `SELECT fecha, total FROM transacciones_venta WHERE id = ?`,
+    [ventaId]
+  );
+  if (!venta) return null;
+
+  const { emisor } = defaultDteEmitter.getTenantFiscalConfig(tenantId);
+  return {
+    nombreDocumento: 'COMPROBANTE DE VENTA',
+    tributario: false,
+    fecha: venta.fecha,
+    emisor: { razonSocial: emisor.razonSocial, rut: emisor.rut },
+    items: lineasDeVenta(ventaId),
+    total: Number(venta.total) || 0
+  };
+}
 
 /**
  * GET /api/v1/dte/config
@@ -366,22 +450,51 @@ dteRouter.post('/certification/run-set', async (req: Request, res: Response) => 
  * POST /api/v1/dte/send-email
  * Envío de boleta o comprobante electrónico al correo del cliente
  */
-dteRouter.post('/send-email', (req: Request, res: Response) => {
+dteRouter.post('/send-email', async (req: Request, res: Response) => {
   try {
     const { email, dteId, ventaId } = req.body;
-    if (!email || !email.includes('@')) {
+    const destino = String(email || '').trim();
+    if (!destino.includes('@')) {
       return res.status(400).json({ success: false, error: 'Debe ingresar una dirección de correo válida' });
     }
 
-    logger.info('DteRoutes', `Envio de comprobante simulado: no se manda correo a ${email} (DTE: ${dteId || 'N/A'}, Venta: ${ventaId || 'N/A'})`);
+    const tenantId = (req.body.tenantId as string) || DEFAULT_TENANT;
+    const datos = armarComprobante(tenantId, dteId, ventaId);
+    if (!datos) {
+      return res.status(404).json({ success: false, error: 'No se encontró el comprobante de esa venta' });
+    }
 
-    // el envio del comprobante por correo no esta implementado: la respuesta no puede decir que salio
-    res.json({
-      success: true,
-      simulado: true,
-      message: `Envio simulado: no se mando ningun correo a ${email}. El envio de comprobantes por correo no esta implementado.`
+    // el 5xx llega a la caja como un mensaje generico: esto el local lo puede arreglar y tiene que leerlo
+    if (!defaultEmailService.estaConfigurado()) {
+      logger.warn('DteRoutes', 'No se puede enviar el comprobante: falta configurar el correo', {
+        faltantes: defaultEmailService.queFalta().join(', ')
+      });
+      return res.status(409).json({
+        success: false,
+        message: 'Este equipo no tiene configurado el servidor de correo, asi que no se envio nada. Revise Configuracion.'
+      });
+    }
+
+    const correoDelLocal = await defaultTenantConfigService.getOrderNotificationEmail(tenantId);
+    const envio = await defaultEmailService.enviar({
+      para: destino,
+      responderA: correoDelLocal || undefined,
+      ...redactarComprobanteCliente(datos)
     });
+
+    // sin correo configurado no salio nada: la respuesta no puede decir que si
+    if (!envio.enviado) {
+      return res.status(502).json({ success: false, message: envio.mensaje, error: envio.mensaje });
+    }
+
+    logger.info('DteRoutes', `Comprobante enviado al cliente (${datos.nombreDocumento})`, {
+      folio: datos.folio,
+      ventaId: ventaId || null
+    });
+
+    res.json({ success: true, message: `Comprobante enviado a ${destino}` });
   } catch (err: any) {
+    logger.error('DteRoutes', 'No se pudo enviar el comprobante por correo', err);
     res.status(500).json({ success: false, error: err.message });
   }
 });

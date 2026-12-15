@@ -17,6 +17,7 @@ import CloseOutlined from '@mui/icons-material/CloseOutlined'
 import PrintOutlined from '@mui/icons-material/PrintOutlined'
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined'
 import SendOutlined from '@mui/icons-material/SendOutlined'
+import { obtenerMensajeError } from '@/lib/api/apiError'
 import { formatoClp } from '@/shared/utils/formatoClp'
 import { formatFecha } from '@/shared/utils/formatFecha'
 import { useComprobante, useConfigDte, useEnviarComprobante } from '@/features/dte/hooks/useConfigDte'
@@ -142,15 +143,12 @@ export function DialogoTicketVenta({ venta, onCerrar }: Props) {
         {envio.isSuccess && (
           <Alert severity="success" sx={{ mt: 1.5 }}>
             {envio.data.message}
-            <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
-              Ojo: hoy el backend solo simula el envio, todavia no despacha el correo de verdad.
-            </Typography>
           </Alert>
         )}
 
         {envio.isError && (
           <Alert severity="error" sx={{ mt: 1.5 }}>
-            {envio.error.message}
+            {obtenerMensajeError(envio.error)}
           </Alert>
         )}
       </DialogContent>

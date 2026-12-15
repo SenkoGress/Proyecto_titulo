@@ -29,6 +29,7 @@ import { obtenerColoresMenu } from '@/app/theme/theme'
 import { useModoTema } from '@/shared/stores/temaStore'
 import { env } from '@/config/env'
 import { EstadoConexion } from '@/shared/components/layout/EstadoConexion'
+import { AtajoMenu } from '@/shared/components/layout/AtajoMenu'
 import { useEsModoTecnico } from '@/shared/stores/modoVistaStore'
 import { useNotificaciones } from '@/features/notificaciones/hooks/useNotificaciones'
 import { useUsuario } from '@/features/auth/stores/sesionStore'
@@ -127,6 +128,10 @@ export function MenuLateral() {
           <Typography variant="caption" sx={{ color: coloresMenu.textoApagado }}>
             TERMINAL POS
           </Typography>
+        </Box>
+
+        <Box sx={{ ml: 'auto' }}>
+          <AtajoMenu oculto={false} color={coloresMenu.textoApagado} borde={coloresMenu.borde} />
         </Box>
       </Box>
 

@@ -18,6 +18,7 @@ import CloseOutlined from '@mui/icons-material/CloseOutlined'
 import PrintOutlined from '@mui/icons-material/PrintOutlined'
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined'
 import SendOutlined from '@mui/icons-material/SendOutlined'
+import { obtenerMensajeError } from '@/lib/api/apiError'
 import { etiquetaDocumentoVenta } from '@/shared/utils/etiquetasEstado'
 import { useComprobante, useConfigDte, useEnviarComprobante } from '@/features/dte/hooks/useConfigDte'
 import { useEstadoPos } from '@/features/pos/hooks/usePos'
@@ -159,15 +160,12 @@ export function DialogoComprobante({ venta, onCerrar }: Props) {
         {envio.isSuccess && (
           <Alert severity="success" sx={{ mt: 1.5 }}>
             {envio.data.message}
-            <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
-              Ojo: hoy el backend solo simula el envío, todavía no despacha el correo de verdad.
-            </Typography>
           </Alert>
         )}
 
         {envio.isError && (
           <Alert severity="error" sx={{ mt: 1.5 }}>
-            {envio.error.message}
+            {obtenerMensajeError(envio.error)}
           </Alert>
         )}
       </DialogContent>

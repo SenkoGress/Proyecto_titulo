@@ -6,6 +6,7 @@ import { initializeDatabase } from '../../backend/src/database/init-db';
 import { defaultPgClient } from '../../backend/src/database/postgres/client';
 import { defaultSqliteClient } from '../../backend/src/database/sqlite/client';
 import { defaultSiiEnvio } from '../../backend/src/dte/sii-envio.service';
+import { defaultEmailService } from '../../backend/src/notifications/email.service';
 
 const DEMO_TENANT = '00000000-0000-0000-0000-000000000001';
 const DEMO_USER = '00000000-0000-0000-0000-000000000002';
@@ -283,8 +284,9 @@ describe('Batería Completa de Verificación: Cobertura del 100% de Endpoints (8
       });
       expect([200, 201]).toContain(res.status);
       expect(res.data.success).toBe(true);
-      if (res.data.data?.id) {
-        dteId = res.data.data.id;
+      // la emision devuelve el identificador en dteId
+      if (res.data.data?.dteId || res.data.data?.id) {
+        dteId = res.data.data.dteId ?? res.data.data.id;
       }
     });
 
@@ -361,15 +363,31 @@ describe('Batería Completa de Verificación: Cobertura del 100% de Endpoints (8
       expect(String(res.data)).toContain('<SetDTE ID=');
     });
 
-    test('25. POST /api/v1/dte/send-email despacha DTE por correo a receptor', async () => {
+    test('25. POST /api/v1/dte/send-email manda la boleta al correo del cliente', async () => {
+      // un equipo con correo configurado despacharia de verdad: la prueba no manda correos
+      if (defaultEmailService.estaConfigurado()) return;
+
       const res = await requestApi('POST', '/api/v1/dte/send-email', {
         email: 'cliente@ejemplo.cl',
         dteId
       });
-      expect([200, 201]).toContain(res.status);
-      expect(res.data.success).toBe(true);
-      // el envio por correo no esta implementado: la respuesta no puede decir que salio
-      expect(res.data.message).toContain('no se mando ningun correo');
+
+      // sin servidor de correo no salio nada, y la respuesta no puede decir que si
+      expect(res.status).toBe(409);
+      expect(res.data.success).toBe(false);
+      expect(res.data.message).toContain('servidor de correo');
+    });
+
+    test('25b. POST /api/v1/dte/send-email rechaza el correo mal escrito y la venta que no existe', async () => {
+      const malEscrito = await requestApi('POST', '/api/v1/dte/send-email', { email: 'cliente arroba ejemplo' });
+      expect(malEscrito.status).toBe(400);
+
+      const sinDocumento = await requestApi('POST', '/api/v1/dte/send-email', {
+        email: 'cliente@ejemplo.cl',
+        dteId: 'no-existe-123'
+      });
+      expect(sinDocumento.status).toBe(404);
+      expect(sinDocumento.data.success).toBe(false);
     });
 
     test('26. GET /api/v1/dte/f29 calcula propuesta mensual de F29', async () => {
