@@ -1,4 +1,4 @@
-// src/features/proveedores/components/tecnico/PanelEnvioOrdenes.tsx
+// src/features/replenishment/components/compartidos/PanelEnvioOrdenes.tsx
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
@@ -8,6 +8,7 @@ import Tooltip from '@mui/material/Tooltip'
 import MarkEmailReadOutlined from '@mui/icons-material/MarkEmailReadOutlined'
 import { useEnviarOrdenesPorCorreo } from '@/features/replenishment/hooks/useReplenishment'
 import { useCorreo } from '@/features/configuracion/hooks/useConfiguracion'
+import { obtenerMensajeError } from '@/lib/api/apiError'
 
 type Props = {
   cantidadOrdenes: number
@@ -62,15 +63,12 @@ export function PanelEnvioOrdenes({ cantidadOrdenes }: Props) {
       {envio.isSuccess && (
         <Alert severity="success" sx={{ mt: 1.5 }}>
           {envio.data.message}
-          <Typography variant="caption" sx={{ display: 'block', mt: 0.5 }}>
-            Ojo: el backend deja las ordenes en estado "enviada", pero todavia no despacha el correo de verdad.
-          </Typography>
         </Alert>
       )}
 
       {envio.isError && (
         <Alert severity="error" sx={{ mt: 1.5 }}>
-          {envio.error.message}
+          {obtenerMensajeError(envio.error)}
         </Alert>
       )}
 
