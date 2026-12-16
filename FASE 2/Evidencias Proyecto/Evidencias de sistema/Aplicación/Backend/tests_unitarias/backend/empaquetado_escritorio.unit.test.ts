@@ -155,10 +155,8 @@ describe('Pruebas Unitarias: Empaquetado de Escritorio', () => {
       // Dos reglas que se corrigieron una a la otra: bloquear sin mas dejaba clics muertos, y
       // mandarlo todo afuera abria el navegador solo, porque los pixeles de medicion del sitio
       // -doubleclick, snapchat- entran por el marco principal.
-      const bloque = principal.slice(
-        principal.indexOf('const fueraDeSitio'),
-        principal.indexOf('contenido.on(')
-      );
+      const inicio = principal.indexOf('const fueraDeSitio');
+      const bloque = principal.slice(inicio, principal.indexOf('contenido.on(', inicio));
       expect(bloque).toContain('evento.preventDefault()');
       expect(bloque).toContain('navegacion descartada');
       expect(bloque).toContain('abrirFuera(url)');
@@ -166,12 +164,19 @@ describe('Pruebas Unitarias: Empaquetado de Escritorio', () => {
       expect(bloque.indexOf('navegacion descartada')).toBeLessThan(bloque.indexOf('abrirFuera(url)'));
     });
 
+    test('el visor del mercado es solo para mirar: el clic queda desactivado', () => {
+      // La pantalla muestra el sitio para ver que se vende, no para comprar desde la caja: se
+      // frena el clic dentro del sitio y el desplazamiento se mantiene.
+      expect(principal).toContain("contenido.on('dom-ready'");
+      expect(principal).toContain('__gestockSoloVista');
+      expect(principal).toContain("'click'");
+      expect(principal).toContain('evento.preventDefault()');
+    });
+
     test('la ventana que pide el sitio tambien se filtra', () => {
       // El de la ventana principal es otro: aqui interesa el del visor
-      const bloque = principal.slice(
-        principal.indexOf('contenido.setWindowOpenHandler'),
-        principal.indexOf('const fueraDeSitio')
-      );
+      const inicio = principal.indexOf('contenido.setWindowOpenHandler');
+      const bloque = principal.slice(inicio, principal.indexOf('const fueraDeSitio', inicio));
       expect(bloque).toContain('ventana descartada');
       expect(bloque.indexOf('ventana descartada')).toBeLessThan(bloque.indexOf('abrirFuera(url)'));
     });

@@ -16,6 +16,7 @@ import { useHistorialCaja } from '@/features/caja/hooks/useCaja'
 import { detalleIla, nombreIla, codigoIla } from '@/shared/utils/ila'
 import { calcularMargen } from '@/features/inventario/utils/calculosInventario'
 import { AccionesProducto } from '@/features/inventario/components/compartidos/AccionesProducto'
+import { estaActivo } from '@/features/inventario/utils/bajaProducto'
 import type { FilaFefo } from '@/features/inventario/utils/matrizFefo'
 import { CELDA_APILADA } from '@/features/inventario/utils/celdaApilada'
 import { MiniaturaProducto } from '@/features/inventario/components/compartidos/MiniaturaProducto'
@@ -25,6 +26,7 @@ type Acciones = {
   onAjustar: (producto: FilaFefo) => void
   onMerma: (producto: FilaFefo) => void
   onHistorial: (producto: FilaFefo) => void
+  onBaja: (producto: FilaFefo) => void
 }
 
 type Props = Acciones & {
@@ -81,9 +83,12 @@ function armarColumnas(acciones: Acciones, ultimoZ: Date | null, hayFotos: boole
     minWidth: 200,
     renderCell: (parametros) => (
       <Box sx={CELDA_APILADA}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
-          {parametros.row.nombre}
-        </Typography>
+        <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center', minWidth: 0 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {parametros.row.nombre}
+          </Typography>
+          {!estaActivo(parametros.row) && <Chip size="small" label="Dado de baja" variant="outlined" />}
+        </Box>
         <Typography component="div" variant="caption" color="text.secondary">
           {parametros.row.proveedor_nombre ?? 'Sin proveedor asignado'}
         </Typography>
@@ -189,10 +194,12 @@ function armarColumnas(acciones: Acciones, ultimoZ: Date | null, hayFotos: boole
       align: 'center',
       renderCell: (parametros) => (
         <AccionesProducto
+          activo={estaActivo(parametros.row)}
           onEditar={() => acciones.onEditar(parametros.row)}
           onAjustar={() => acciones.onAjustar(parametros.row)}
           onMerma={() => acciones.onMerma(parametros.row)}
           onHistorial={() => acciones.onHistorial(parametros.row)}
+          onBaja={() => acciones.onBaja(parametros.row)}
         />
       ),
     },
@@ -209,6 +216,7 @@ export function TablaInventarioTecnico({
   onAjustar,
   onMerma,
   onHistorial,
+  onBaja,
 }: Props) {
   const historial = useHistorialCaja()
   const ultimoZ = useMemo(() => ultimoCierreZ(historial.data), [historial.data])
@@ -216,8 +224,8 @@ export function TablaInventarioTecnico({
   const hayFotos = useMemo(() => productos.some((p) => p.imagen), [productos])
 
   const columnas = useMemo(
-    () => armarColumnas({ onEditar, onAjustar, onMerma, onHistorial }, ultimoZ, hayFotos),
-    [onEditar, onAjustar, onMerma, onHistorial, ultimoZ, hayFotos],
+    () => armarColumnas({ onEditar, onAjustar, onMerma, onHistorial, onBaja }, ultimoZ, hayFotos),
+    [onEditar, onAjustar, onMerma, onHistorial, onBaja, ultimoZ, hayFotos],
   )
 
   return (

@@ -1,18 +1,27 @@
 // src/features/mercado/utils/busquedaMercado.ts
 
-// las dos paginas que mercado libre deja ver sin pedir cuenta
+// las vistas de "que se vende": el sitio se muestra tal cual, sin procesar nada
 export const VISTAS = [
   {
     id: 'tendencias',
+    sitio: 'mercadolibre',
     nombre: 'Tendencias de busqueda',
     url: 'https://tendencias.mercadolibre.cl/',
     descripcion: 'Lo que mas se busca en Mercado Libre esta semana, y lo que mas crecio.',
   },
   {
     id: 'mas_vendidos',
+    sitio: 'mercadolibre',
     nombre: 'Mas vendidos',
     url: 'https://www.mercadolibre.cl/mas-vendidos',
     descripcion: 'Los productos mas vendidos, agrupados por el rubro que usa Mercado Libre.',
+  },
+  {
+    id: 'mas_pedidos',
+    sitio: 'aliexpress',
+    nombre: 'Lo mas pedido en AliExpress',
+    url: 'https://es.aliexpress.com/w/wholesale-abarrotes.html?sortType=total_tranpro_desc',
+    descripcion: 'Abarrotes ordenados por cantidad de pedidos, con el precio al que se estan vendiendo.',
   },
 ] as const
 
@@ -20,6 +29,11 @@ export type VistaMercado = (typeof VISTAS)[number]['id']
 
 export function urlDeVista(vista: VistaMercado): string {
   return VISTAS.find((v) => v.id === vista)!.url
+}
+
+// mercado libre dejo de mostrar sus dos paginas sin cuenta: el aviso lo dice en vez de la pantalla en blanco
+export function vistaPideCuenta(vista: VistaMercado): boolean {
+  return pideCuenta(VISTAS.find((v) => v.id === vista)!.sitio)
 }
 
 // los dos sitios que el local consulta para saber a cuanto se vende algo

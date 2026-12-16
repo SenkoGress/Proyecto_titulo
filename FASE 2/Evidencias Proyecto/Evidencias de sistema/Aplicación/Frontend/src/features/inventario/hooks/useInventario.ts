@@ -76,6 +76,16 @@ export function useEditarProducto() {
   })
 }
 
+// dar de baja y reactivar son el mismo PUT: solo cambia activo
+export function useCambiarEstadoProducto() {
+  const refrescar = useRefrescarInventario()
+
+  return useMutation({
+    mutationFn: ({ id, activo }: { id: string; activo: boolean }) => editarProducto({ id, cambios: { activo } }),
+    onSuccess: refrescar,
+  })
+}
+
 export function useAjustarStock() {
   const refrescar = useRefrescarInventario()
 

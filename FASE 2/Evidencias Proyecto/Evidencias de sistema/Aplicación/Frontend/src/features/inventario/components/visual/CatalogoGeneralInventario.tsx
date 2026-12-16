@@ -16,6 +16,7 @@ import { TODAS_CATEGORIAS } from '@/features/inventario/utils/categoriasInventar
 import { armarMatrizFefo } from '@/features/inventario/utils/matrizFefo'
 import { EN_RIESGO_SANITARIO, filtrarInventarioFefo } from '@/features/inventario/utils/filtrosVencimientos'
 import { exportarInventarioCsv } from '@/features/inventario/utils/exportarCsv'
+import { contarDadosDeBaja, soloActivos } from '@/features/inventario/utils/bajaProducto'
 
 // catalogo general: stock, costos, precios y margen de todo el catalogo
 export function CatalogoGeneralInventario() {
@@ -25,6 +26,7 @@ export function CatalogoGeneralInventario() {
 
   const [busqueda, setBusqueda] = useState('')
   const [categoria, setCategoria] = useState(TODAS_CATEGORIAS)
+  const [verDadosDeBaja, setVerDadosDeBaja] = useState(false)
 
   // el semaforo se usa solo para la alerta y el filtro, no para ordenar
   const productos = useMemo(
@@ -32,12 +34,17 @@ export function CatalogoGeneralInventario() {
     [inventario.data, vencimientos.data],
   )
 
+  // el catalogo llega entero: los dados de baja se muestran solo si se piden
+  const activos = useMemo(() => soloActivos(productos), [productos])
+  const visibles = verDadosDeBaja ? productos : activos
+
   const filtrados = useMemo(
-    () => filtrarInventarioFefo(productos, categoria, busqueda),
-    [productos, categoria, busqueda],
+    () => filtrarInventarioFefo(visibles, categoria, busqueda),
+    [visibles, categoria, busqueda],
   )
 
-  const resumen = useMemo(() => calcularResumenInventario(productos), [productos])
+  // el resumen cuenta siempre lo que esta a la venta, se vean o no los dados de baja
+  const resumen = useMemo(() => calcularResumenInventario(activos), [activos])
 
   const enRiesgo = categoria === EN_RIESGO_SANITARIO
 
@@ -66,6 +73,9 @@ export function CatalogoGeneralInventario() {
         onExportar={() => exportarInventarioCsv(filtrados)}
         onAgregar={acciones.abrirAgregar}
         onVerMermas={acciones.abrirHistorialMermas}
+        verDadosDeBaja={verDadosDeBaja}
+        onVerDadosDeBaja={() => setVerDadosDeBaja((previo) => !previo)}
+        cantidadDadosDeBaja={contarDadosDeBaja(productos)}
       />
 
       <TablaInventario
@@ -75,6 +85,7 @@ export function CatalogoGeneralInventario() {
         onAjustar={acciones.abrirAjuste}
         onMerma={acciones.abrirMerma}
         onHistorial={acciones.abrirMovimientos}
+        onBaja={acciones.abrirBaja}
       />
 
       <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' } }}>

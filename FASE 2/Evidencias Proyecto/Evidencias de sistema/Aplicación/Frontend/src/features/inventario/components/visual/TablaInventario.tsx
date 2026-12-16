@@ -14,12 +14,14 @@ import { useHistorialCaja } from '@/features/caja/hooks/useCaja'
 import type { ProductoInventario } from '@/features/inventario/types'
 import { CELDA_APILADA } from '@/features/inventario/utils/celdaApilada'
 import { MiniaturaProducto } from '@/features/inventario/components/compartidos/MiniaturaProducto'
+import { estaActivo } from '@/features/inventario/utils/bajaProducto'
 
 type Acciones = {
   onEditar: (producto: ProductoInventario) => void
   onAjustar: (producto: ProductoInventario) => void
   onMerma: (producto: ProductoInventario) => void
   onHistorial: (producto: ProductoInventario) => void
+  onBaja: (producto: ProductoInventario) => void
 }
 
 type Props = Acciones & {
@@ -71,6 +73,7 @@ function armarColumnas(acciones: Acciones, ultimoZ: Date | null, hayFotos: boole
             {parametros.row.nombre}
           </Typography>
           <EtiquetaProductoNuevo producto={parametros.row} ultimoZ={ultimoZ} />
+          {!estaActivo(parametros.row) && <Chip size="small" label="Dado de baja" variant="outlined" />}
         </Box>
         <Typography component="div" variant="caption" color="text.secondary">
           {parametros.row.proveedor_nombre ?? 'Sin proveedor asignado'}
@@ -131,10 +134,12 @@ function armarColumnas(acciones: Acciones, ultimoZ: Date | null, hayFotos: boole
       align: 'center',
       renderCell: (parametros) => (
         <AccionesProducto
+          activo={estaActivo(parametros.row)}
           onEditar={() => acciones.onEditar(parametros.row)}
           onAjustar={() => acciones.onAjustar(parametros.row)}
           onMerma={() => acciones.onMerma(parametros.row)}
           onHistorial={() => acciones.onHistorial(parametros.row)}
+          onBaja={() => acciones.onBaja(parametros.row)}
         />
       ),
     },
@@ -142,15 +147,15 @@ function armarColumnas(acciones: Acciones, ultimoZ: Date | null, hayFotos: boole
 }
 
 // tabla del catalogo, con paginacion (mui x-data-grid)
-export function TablaInventario({ productos, cargando, onEditar, onAjustar, onMerma, onHistorial }: Props) {
+export function TablaInventario({ productos, cargando, onEditar, onAjustar, onMerma, onHistorial, onBaja }: Props) {
   const historial = useHistorialCaja()
   const ultimoZ = useMemo(() => ultimoCierreZ(historial.data), [historial.data])
 
   const hayFotos = useMemo(() => productos.some((p) => p.imagen), [productos])
 
   const columnas = useMemo(
-    () => armarColumnas({ onEditar, onAjustar, onMerma, onHistorial }, ultimoZ, hayFotos),
-    [onEditar, onAjustar, onMerma, onHistorial, ultimoZ, hayFotos],
+    () => armarColumnas({ onEditar, onAjustar, onMerma, onHistorial, onBaja }, ultimoZ, hayFotos),
+    [onEditar, onAjustar, onMerma, onHistorial, onBaja, ultimoZ, hayFotos],
   )
 
   return (

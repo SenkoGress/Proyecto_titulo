@@ -6,6 +6,7 @@ import {
   terminoDeBusqueda,
   urlDeBusqueda,
   urlDeVista,
+  vistaPideCuenta,
 } from '@/features/mercado/utils/busquedaMercado'
 
 describe('terminoDeBusqueda', () => {
@@ -59,10 +60,28 @@ describe('urlDeVista', () => {
     expect(urlDeVista('mas_vendidos')).toBe('https://www.mercadolibre.cl/mas-vendidos')
   })
 
-  it('las dos vistas viven en mercado libre, que es donde se ven sin cuenta', () => {
+  it('cada vista apunta al sitio que declara', () => {
+    const dominio = { mercadolibre: 'mercadolibre.cl', aliexpress: 'aliexpress.com' }
+
     VISTAS.forEach((vista) => {
-      expect(new URL(vista.url).hostname.endsWith('mercadolibre.cl')).toBe(true)
+      expect(new URL(vista.url).hostname.endsWith(dominio[vista.sitio])).toBe(true)
     })
+  })
+
+  it('hay al menos una vista que se ve sin cuenta', () => {
+    expect(VISTAS.some((vista) => !pideCuenta(vista.sitio))).toBe(true)
+  })
+})
+
+describe('vistaPideCuenta', () => {
+  // las dos paginas de mercado libre dejaron de verse sin sesion
+  it('las vistas de mercado libre piden cuenta', () => {
+    expect(vistaPideCuenta('tendencias')).toBe(true)
+    expect(vistaPideCuenta('mas_vendidos')).toBe(true)
+  })
+
+  it('la vista de aliexpress no la pide', () => {
+    expect(vistaPideCuenta('mas_pedidos')).toBe(false)
   })
 })
 

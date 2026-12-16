@@ -11,10 +11,19 @@ vi.mock('@/features/auth/stores/sesionStore', () => ({ usePuedeAdministrar: () =
 vi.mock('@/shared/components/layout/BotonSincronizar', () => ({ BotonSincronizar: () => null }))
 
 const nada = () => {}
-const barra = { productos: [], busqueda: '', categoria: '', onBuscar: nada, onElegirCategoria: nada, onExportar: nada, onAgregar: nada, onVerMermas: nada }
+const barra = { productos: [], busqueda: '', categoria: '', onBuscar: nada, onElegirCategoria: nada, onExportar: nada, onAgregar: nada, onVerMermas: nada, verDadosDeBaja: false, onVerDadosDeBaja: nada, cantidadDadosDeBaja: 2 }
 
-function menu() {
-  render(<AccionesProducto onEditar={nada} onAjustar={nada} onMerma={nada} onHistorial={nada} />)
+function menu(activo = true) {
+  render(
+    <AccionesProducto
+      activo={activo}
+      onEditar={nada}
+      onAjustar={nada}
+      onMerma={nada}
+      onHistorial={nada}
+      onBaja={nada}
+    />,
+  )
   fireEvent.click(screen.getByRole('button'))
   return screen.getAllByRole('menuitem').map((item) => item.textContent)
 }
@@ -44,7 +53,27 @@ describe('Inventario segun el rol', () => {
   })
 
   it('el administrador ve todas las acciones del producto', () => {
-    expect(menu()).toEqual(['Editar producto', 'Ajustar stock', 'Registrar merma', 'Ver movimientos'])
+    expect(menu()).toEqual([
+      'Editar producto',
+      'Ajustar stock',
+      'Registrar merma',
+      'Ver movimientos',
+      'Dar de baja',
+    ])
+  })
+
+  it('un producto ya dado de baja ofrece reactivarlo en vez de darlo de baja', () => {
+    const acciones = menu(false)
+
+    expect(acciones).toContain('Reactivar')
+    expect(acciones).not.toContain('Dar de baja')
+  })
+
+  it('el cajero no puede dar de baja ni reactivar productos', () => {
+    esAdmin = false
+
+    expect(menu()).not.toContain('Dar de baja')
+    expect(menu(false)).not.toContain('Reactivar')
   })
 
   it('el cajero solo registra mermas y ve movimientos', () => {
@@ -59,6 +88,7 @@ describe('Inventario segun el rol', () => {
     expect(texto).not.toContain('Añadir producto')
     expect(texto).not.toContain('Alta de producto')
     expect(texto).not.toContain('Recepcion mercaderia')
+    expect(texto).not.toContain('Ver dados de baja')
     expect(texto).toContain('Mermas')
   })
 
@@ -68,5 +98,6 @@ describe('Inventario segun el rol', () => {
     expect(texto).toContain('Añadir producto')
     expect(texto).toContain('Alta de producto')
     expect(texto).toContain('Recepcion mercaderia')
+    expect(texto).toContain('Ver dados de baja (2)')
   })
 })

@@ -20,6 +20,7 @@ import { calcularResumenInventario } from '@/features/inventario/utils/calculosI
 import { TODAS_CATEGORIAS } from '@/features/inventario/utils/categoriasInventario'
 import { EN_RIESGO_SANITARIO, filtrarInventarioFefo } from '@/features/inventario/utils/filtrosVencimientos'
 import { exportarInventarioCsv } from '@/features/inventario/utils/exportarCsv'
+import { contarDadosDeBaja, soloActivos } from '@/features/inventario/utils/bajaProducto'
 import { filasSeleccionadas, SELECCION_VACIA } from '@/shared/utils/seleccionGrid'
 
 // inventario tecnico: catalogo con estado fefo y alertas al lado
@@ -32,15 +33,24 @@ export function TrazabilidadFefo() {
   const [filtro, setFiltro] = useState(TODAS_CATEGORIAS)
   const [seleccion, setSeleccion] = useState<GridRowSelectionModel>(SELECCION_VACIA)
   const [imprimiendo, setImprimiendo] = useState(false)
+  const [verDadosDeBaja, setVerDadosDeBaja] = useState(false)
 
   const matriz = useMemo(
     () => armarMatrizFefo(inventario.data ?? [], vencimientos.data?.data ?? []),
     [inventario.data, vencimientos.data],
   )
 
-  const filtrados = useMemo(() => filtrarInventarioFefo(matriz, filtro, busqueda), [matriz, filtro, busqueda])
+  // el catalogo llega entero: los dados de baja se muestran solo si se piden
+  const activos = useMemo(() => soloActivos(matriz), [matriz])
+  const visibles = verDadosDeBaja ? matriz : activos
 
-  const resumenStock = useMemo(() => calcularResumenInventario(matriz), [matriz])
+  const filtrados = useMemo(
+    () => filtrarInventarioFefo(visibles, filtro, busqueda),
+    [visibles, filtro, busqueda],
+  )
+
+  // el resumen cuenta siempre lo que esta a la venta, se vean o no los dados de baja
+  const resumenStock = useMemo(() => calcularResumenInventario(activos), [activos])
 
   // los productos marcados en la tabla, para imprimir sus etiquetas
   const seleccionados = useMemo(() => filasSeleccionadas(matriz, seleccion), [matriz, seleccion])
@@ -97,6 +107,9 @@ export function TrazabilidadFefo() {
             onImprimirEtiquetas={() => setImprimiendo(true)}
             onAgregar={acciones.abrirAgregar}
             onVerMermas={acciones.abrirHistorialMermas}
+            verDadosDeBaja={verDadosDeBaja}
+            onVerDadosDeBaja={() => setVerDadosDeBaja((previo) => !previo)}
+            cantidadDadosDeBaja={contarDadosDeBaja(matriz)}
           />
 
           <TablaInventarioTecnico
@@ -108,6 +121,7 @@ export function TrazabilidadFefo() {
             onAjustar={acciones.abrirAjuste}
             onMerma={acciones.abrirMerma}
             onHistorial={acciones.abrirMovimientos}
+            onBaja={acciones.abrirBaja}
           />
         </Box>
 
@@ -122,7 +136,7 @@ export function TrazabilidadFefo() {
             gap: 1.5,
           }}
         >
-          {vencimientos.data && <PanelAlertasFefo resumen={vencimientos.data.resumen} totalProductos={matriz.length} />}
+          {vencimientos.data && <PanelAlertasFefo resumen={vencimientos.data.resumen} totalProductos={activos.length} />}
           <PanelSugerenciaPedido />
           <PanelMargenPromedio margenPromedio={resumenStock.margenPromedio} />
           <ProtocoloFefoInfo />

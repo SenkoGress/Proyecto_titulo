@@ -5,9 +5,10 @@ import { DialogoAjusteStock } from '@/features/inventario/components/compartidos
 import { DialogoMerma } from '@/features/inventario/components/compartidos/DialogoMerma'
 import { DialogoHistorialMermas } from '@/features/inventario/components/compartidos/DialogoHistorialMermas'
 import { DialogoHistorialProducto } from '@/features/inventario/components/compartidos/DialogoHistorialProducto'
+import { DialogoBajaProducto } from '@/features/inventario/components/compartidos/DialogoBajaProducto'
 import type { ProductoInventario } from '@/features/inventario/types'
 
-type Cual = 'producto' | 'ajuste' | 'merma' | 'historial' | 'movimientos' | null
+type Cual = 'producto' | 'ajuste' | 'merma' | 'historial' | 'movimientos' | 'baja' | null
 
 // acciones de inventario, compartidas por el modo visual y el tecnico
 export function useDialogosProducto() {
@@ -48,6 +49,12 @@ export function useDialogosProducto() {
         onCerrar={() => setCual(null)}
         producto={elegido}
       />
+      <DialogoBajaProducto
+        key={`baja-${turno}`}
+        abierto={cual === 'baja'}
+        onCerrar={() => setCual(null)}
+        producto={elegido}
+      />
     </>
   )
 
@@ -59,5 +66,6 @@ export function useDialogosProducto() {
     abrirMerma: (producto: ProductoInventario) => abrir('merma', producto),
     abrirHistorialMermas: () => abrir('historial', null),
     abrirMovimientos: (producto: ProductoInventario) => abrir('movimientos', producto),
+    abrirBaja: (producto: ProductoInventario) => abrir('baja', producto),
   }
 }

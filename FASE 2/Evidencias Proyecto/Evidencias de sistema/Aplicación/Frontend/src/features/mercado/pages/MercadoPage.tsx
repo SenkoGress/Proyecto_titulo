@@ -12,6 +12,7 @@ import Tabs from '@mui/material/Tabs'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import OpenInNewOutlined from '@mui/icons-material/OpenInNewOutlined'
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import { Ayuda } from '@/shared/components/ui/Ayuda'
 import { Migas } from '@/shared/components/ui/Migas'
 import { useInventario } from '@/features/inventario/hooks/useInventario'
@@ -23,6 +24,7 @@ import {
   terminoDeBusqueda,
   urlDeBusqueda,
   urlDeVista,
+  vistaPideCuenta,
 } from '@/features/mercado/utils/busquedaMercado'
 import type { SitioMercado, VistaMercado } from '@/features/mercado/utils/busquedaMercado'
 
@@ -48,7 +50,7 @@ export function MercadoPage() {
         </Typography>
         <Typography variant="body2" color="text.secondary">
           Mira que se esta vendiendo afuera y a cuanto. GesTock no calcula ni compara estos precios:
-          muestra el sitio tal cual, para que decidas tu.
+          muestra el sitio tal cual, solo para verlo, y tu decides.
         </Typography>
       </Box>
 
@@ -113,7 +115,7 @@ export function MercadoPage() {
                 </ToggleButton>
               ))}
             </ToggleButtonGroup>
-            <Ayuda texto="Las dos paginas de Mercado Libre que se dejan ver sin cuenta: lo que mas se busca en el pais y lo que mas se vende." />
+            <Ayuda texto="Lo que se esta vendiendo afuera. Las dos vistas de Mercado Libre hoy piden cuenta; la de AliExpress se ve sin iniciar sesion." />
           </Box>
         )}
       </Paper>
@@ -134,17 +136,57 @@ export function MercadoPage() {
           )}
         </>
       ) : (
-        <Typography variant="caption" color="text.secondary">
-          {descripcion} Para ver el listado de uno de estos productos, Mercado Libre pide iniciar
-          sesion.
-        </Typography>
+        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+          <Typography variant="caption" color="text.secondary">
+            {descripcion}
+          </Typography>
+
+          {vistaPideCuenta(vista) && (
+            <Alert severity="warning">
+              Mercado Libre dejo de mostrar esta pagina sin cuenta. La sesion no se inicia aca
+              dentro: usa el boton de abajo para verla en tu navegador, o elige la vista de
+              AliExpress, que si se ve.
+            </Alert>
+          )}
+        </Box>
       )}
 
       {/* el visor incrustado es una vista de navegador de verdad y solo existe en el escritorio */}
       {incrustado ? (
-        <Paper variant="outlined" sx={{ flexGrow: 1, minHeight: 420, overflow: 'hidden' }}>
+        <Paper variant="outlined" sx={{ flexGrow: 1, minHeight: 420, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           {url ? (
-            <webview src={url} style={{ width: '100%', height: '100%' }} />
+            <>
+              {/* el visor es solo para mirar: los clics estan desactivados y nada se compra desde la caja */}
+              <Box
+                sx={{
+                  px: 1.5,
+                  py: 0.75,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 1,
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                  bgcolor: 'action.hover',
+                }}
+              >
+                <VisibilityOutlined fontSize="small" color="action" />
+                <Typography variant="caption" color="text.secondary" sx={{ flexGrow: 1 }}>
+                  Solo para mirar. Se puede desplazar la pagina, pero los enlaces y los botones de
+                  compra estan desactivados.
+                </Typography>
+                <Button
+                  size="small"
+                  startIcon={<OpenInNewOutlined />}
+                  onClick={() => window.open(url, '_blank', 'noopener')}
+                >
+                  Abrir en el navegador
+                </Button>
+              </Box>
+
+              <Box sx={{ flexGrow: 1, minHeight: 0 }}>
+                <webview src={url} style={{ width: '100%', height: '100%' }} />
+              </Box>
+            </>
           ) : (
             <Box sx={{ p: 4, textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">

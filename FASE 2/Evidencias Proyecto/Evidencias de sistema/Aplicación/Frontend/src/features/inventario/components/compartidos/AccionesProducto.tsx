@@ -10,6 +10,9 @@ import EditOutlined from '@mui/icons-material/EditOutlined'
 import InventoryOutlined from '@mui/icons-material/Inventory2Outlined'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
+import BlockOutlined from '@mui/icons-material/BlockOutlined'
+import RestoreOutlined from '@mui/icons-material/RestoreOutlined'
+import Divider from '@mui/material/Divider'
 import { usePuedeAdministrar } from '@/features/auth/stores/sesionStore'
 
 export type AccionesProductoProps = {
@@ -17,10 +20,12 @@ export type AccionesProductoProps = {
   onAjustar: () => void
   onMerma: () => void
   onHistorial: () => void
+  onBaja: () => void
+  activo: boolean
 }
 
 // menu de acciones de cada fila del inventario
-export function AccionesProducto({ onEditar, onAjustar, onMerma, onHistorial }: AccionesProductoProps) {
+export function AccionesProducto({ onEditar, onAjustar, onMerma, onHistorial, onBaja, activo }: AccionesProductoProps) {
   const [ancla, setAncla] = useState<HTMLElement | null>(null)
   // el cajero consulta y registra mermas; editar y ajustar stock es del administrador (RF-04)
   const esAdmin = usePuedeAdministrar()
@@ -72,6 +77,17 @@ export function AccionesProducto({ onEditar, onAjustar, onMerma, onHistorial }: 
           </ListItemIcon>
           <ListItemText>Ver movimientos</ListItemText>
         </MenuItem>
+
+        {esAdmin && <Divider />}
+
+        {esAdmin && (
+          <MenuItem onClick={() => elegir(onBaja)}>
+            <ListItemIcon>
+              {activo ? <BlockOutlined fontSize="small" /> : <RestoreOutlined fontSize="small" />}
+            </ListItemIcon>
+            <ListItemText>{activo ? 'Dar de baja' : 'Reactivar'}</ListItemText>
+          </MenuItem>
+        )}
       </Menu>
     </>
   )

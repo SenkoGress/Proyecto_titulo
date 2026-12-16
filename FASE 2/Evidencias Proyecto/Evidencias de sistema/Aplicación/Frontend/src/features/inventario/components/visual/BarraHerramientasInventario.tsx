@@ -10,6 +10,7 @@ import DownloadIcon from '@mui/icons-material/Download'
 import RequestQuoteIcon from '@mui/icons-material/RequestQuote'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteSweepOutlined from '@mui/icons-material/DeleteSweepOutlined'
+import BlockOutlined from '@mui/icons-material/BlockOutlined'
 import { BotonSincronizar } from '@/shared/components/layout/BotonSincronizar'
 import type { ProductoInventario } from '@/features/inventario/types'
 import { contarCategorias } from '@/features/inventario/utils/categoriasInventario'
@@ -24,6 +25,9 @@ type Props = {
   onExportar: () => void
   onAgregar: () => void
   onVerMermas: () => void
+  verDadosDeBaja: boolean
+  onVerDadosDeBaja: () => void
+  cantidadDadosDeBaja: number
 }
 
 // buscador + filtros por categoria + acciones (agregar, exportar, recibir mercaderia)
@@ -36,6 +40,9 @@ export function BarraHerramientasInventario({
   onExportar,
   onAgregar,
   onVerMermas,
+  verDadosDeBaja,
+  onVerDadosDeBaja,
+  cantidadDadosDeBaja,
 }: Props) {
   // dar de alta y recibir mercaderia es del administrador; el cajero consulta y registra mermas
   const esAdmin = usePuedeAdministrar()
@@ -74,6 +81,18 @@ export function BarraHerramientasInventario({
         <Button size="small" startIcon={<DeleteSweepOutlined />} onClick={onVerMermas}>
           Mermas
         </Button>
+
+        {/* un producto dado de baja sale del listado: sin esto no hay forma de reactivarlo */}
+        {esAdmin && (cantidadDadosDeBaja > 0 || verDadosDeBaja) && (
+          <Button
+            size="small"
+            startIcon={<BlockOutlined />}
+            variant={verDadosDeBaja ? 'outlined' : 'text'}
+            onClick={onVerDadosDeBaja}
+          >
+            Ver dados de baja ({cantidadDadosDeBaja})
+          </Button>
+        )}
 
         {esAdmin && (
           <Button size="small" variant="contained" startIcon={<AddIcon />} onClick={onAgregar}>
